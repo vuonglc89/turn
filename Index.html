@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Turn Play Guide — MTT GTO</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --card: #1a1d2e;
+    --card2: #222538;
+    --accent: #f0c040;
+    --accent2: #4fc3f7;
+    --accent3: #81c784;
+    --accent4: #ef9a9a;
+    --text: #e8eaf0;
+    --muted: #8892a4;
+    --border: #2e3250;
+    --red: #e57373;
+    --green: #81c784;
+    --blue: #64b5f6;
+    --yellow: #fff176;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 16px 12px 60px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    padding: 20px 0 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+  }
+  .header h1 {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 1px;
+  }
+  .header p {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 4px;
+  }
+  .suits { font-size: 20px; margin-bottom: 6px; }
+
+  /* Nav tabs */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    margin-bottom: 20px;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    flex-shrink: 0;
+    padding: 7px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .tab.active {
+    background: var(--accent);
+    color: #111;
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* Sections */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title .num {
+    background: var(--accent);
+    color: #111;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  /* Board example */
+  .board {
+    background: #1b3a2b;
+    border: 1px solid #2d5c40;
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    font-family: monospace;
+    font-size: 16px;
+    letter-spacing: 2px;
+  }
+  .board .label {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: sans-serif;
+    letter-spacing: 0;
+    margin-bottom: 2px;
+  }
+  .board .cards { color: var(--yellow); }
+  .board .turn-card { color: #ff8a65; }
+  .board .board-type {
+    font-size: 12px;
+    color: var(--accent3);
+    font-family: sans-serif;
+    letter-spacing: 0;
+    margin-top: 4px;
+  }
+
+  /* Action boxes */
+  .action-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .action-box {
+    background: var(--card2);
+    border-radius: 8px;
+    padding: 10px;
+    border-left: 3px solid var(--border);
+  }
+  .action-box.ip { border-left-color: var(--blue); }
+  .action-box.oop { border-left-color: var(--accent4); }
+  .action-box .pos {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-bottom: 5px;
+  }
+  .action-box.ip .pos { color: var(--blue); }
+  .action-box.oop .pos { color: var(--accent4); }
+  .action-box ul { padding-left: 14px; font-size: 13px; color: var(--text); }
+  .action-box ul li { margin-bottom: 3px; }
+
+  /* Tip box */
+  .tip {
+    background: #1e2a1a;
+    border: 1px solid #3d5c30;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 13px;
+    color: var(--green);
+    margin-top: 8px;
+  }
+  .tip::before { content: "💡 "; }
+
+  .warning {
+    background: #2a1a1a;
+    border: 1px solid #5c3030;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 13px;
+    color: var(--accent4);
+    margin-top: 8px;
+  }
+  .warning::before { content: "⚠️ "; }
+
+  /* Table */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-bottom: 10px;
+  }
+  th {
+    background: var(--card2);
+    color: var(--accent);
+    padding: 8px 10px;
+    text-align: left;
+    font-size: 12px;
+    letter-spacing: 0.5px;
+  }
+  td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+
+  /* Checklist */
+  .checklist { list-style: none; padding: 0; }
+  .checklist li {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .checklist li .q-num {
+    background: var(--accent2);
+    color: #111;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  /* Sizing badge */
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-left: 4px;
+  }
+  .badge.small { background: #1a3a1a; color: var(--green); }
+  .badge.medium { background: #1a2a3a; color: var(--blue); }
+  .badge.large { background: #3a2a1a; color: var(--accent); }
+  .badge.overbet { background: #3a1a1a; color: var(--red); }
+
+  /* Stack table */
+  .stack-row {
+    display: flex;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+  }
+  .stack-row:last-child { border-bottom: none; }
+  .stack-label {
+    font-weight: 700;
+    font-size: 13px;
+    min-width: 90px;
+  }
+  .stack-desc { font-size: 13px; color: var(--muted); }
+
+  h3 { font-size: 14px; color: var(--accent2); margin: 12px 0 8px; }
+  p { font-size: 13px; color: var(--text); margin-bottom: 8px; }
+  .muted { color: var(--muted); font-size: 12px; }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 30px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="suits">♠ ♥ ♦ ♣</div>
+  <h1>TURN PLAY GUIDE</h1>
+  <p>MTT · GTO · Quick Reference</p>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+  <div class="tab active" onclick="showTab('boards')">📋 Board Examples</div>
+  <div class="tab" onclick="showTab('mindset')">🧠 Mindset</div>
+  <div class="tab" onclick="showTab('advanced')">🎯 Advanced</div>
+  <div class="tab" onclick="showTab('sizing')">💰 Sizing Read</div>
+  <div class="tab" onclick="showTab('checklist')">✅ Checklist</div>
+</div>
+
+<!-- BOARD EXAMPLES -->
+<div class="section active" id="boards">
+
+  <div class="card">
+    <div class="card-title"><span class="num">1</span> Rainbow Blank</div>
+    <div class="board">
+      <div class="label">FLOP → TURN</div>
+      <div class="cards">K♠ 7♦ 2♣ → <span class="turn-card">3♥</span></div>
+      <div class="board-type">Dry · Blank · IP advantage mạnh</div>
+    </div>
+    <div class="action-row">
+      <div class="action-box ip">
+        <div class="pos">IP (PFA)</div>
+        <ul>
+          <li>Bet 25–30% pot</li>
+          <li>Range rộng</li>
+          <li>Tiếp tục squeeze</li>
+        </ul>
+      </div>
+      <div class="action-box oop">
+        <div class="pos">OOP</div>
+        <ul>
+          <li>Check-call pair+</li>
+          <li>Check-raise: 2pair+, set</li>
+          <li>Đừng bluff raise</li>
+        </ul>
+      </div>
+    </div>
+    <div class="warning">OOP bet lead turn blank = range transparent, tránh.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="num">2</span> Straight Complete</div>
+    <div class="board">
+      <div class="label">FLOP → TURN</div>
+      <div class="cards">J♥ T♦ 8♠ → <span class="turn-card">9♣</span></div>
+      <div class="board-type">Wet · Straight complete · Range advantage đổi</div>
+    </div>
+    <div class="action-row">
+      <div class="action-box ip">
+        <div class="pos">IP</div>
+        <ul>
+          <li>Slow down mạnh</li>
+          <li>Check back hầu hết</li>
+          <li>Bet 60–70% nếu có nuts (QJ, Q9, set)</li>
+        </ul>
+      </div>
+      <div class="action-box oop">
+        <div class="pos">OOP</div>
+        <ul>
+          <li>Donk bet hợp lý hơn</li>
+          <li>Check-raise 2pair+/set</li>
+        </ul>
+      </div>
+    </div>
+    <div class="tip">Board scary → check = không mất thêm với medium hand.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="num">3</span> New Draw Opens</div>
+    <div class="board">
+      <div class="label">FLOP → TURN</div>
+      <div class="cards">A♦ 5♥ 2♠ → <span class="turn-card">6♥</span></div>
+      <div class="board-type">Medium wet · Flush draw + Straight draw mới</div>
+    </div>
+    <div class="action-row">
+      <div class="action-box ip">
+        <div class="pos">IP</div>
+        <ul>
+          <li>Bet 50–60%: AK/AQ, set, combo draw</li>
+          <li>Check: A weak kicker, bare overpair</li>
+        </ul>
+      </div>
+      <div class="action-box oop">
+        <div class="pos">OOP</div>
+        <ul>
+          <li>Check-call: pair + draw (67)</li>
+          <li>Check-raise: 2pair+, nut draw</li>
+        </ul>
+      </div>
+    </div>
+    <div class="warning">Đừng bet nhỏ khi có draw — cho draw giá rẻ. Bet đủ lớn hoặc check.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="num">4</span> Paired Board</div>
+    <div class="board">
+      <div class="label">FLOP → TURN</div>
+      <div class="cards">Q♣ J♠ 9♥ → <span class="turn-card">Q♥</span></div>
+      <div class="board-type">Paired top · Flush draw mở · IP advantage tăng mạnh</div>
+    </div>
+    <div class="action-row">
+      <div class="action-box ip">
+        <div class="pos">IP</div>
+        <ul>
+          <li>Bet 65–75%: trips+, KT (straight)</li>
+          <li>Slow play: set full house</li>
+          <li>Bluff: KT, Kx backdoor</li>
+        </ul>
+      </div>
+      <div class="action-box oop">
+        <div class="pos">OOP</div>
+        <ul>
+          <li>Check-fold nhiều hơn</li>
+          <li>Continue: Qx, J9, nut FD</li>
+          <li>Đừng bluff raise</li>
+        </ul>
+      </div>
+    </div>
+    <div class="tip">IP có nhiều Qx hơn OOP → IP advantage mạnh sau khi board pair.</div>
+  </div>
+
+</div>
+
+<!-- MINDSET -->
+<div class="section" id="mindset">
+
+  <div class="card">
+    <div class="card-title">🧠 Turn = Commitment Street</div>
+    <p>Turn là lúc SPR co lại mạnh. Mỗi bet ở turn <strong style="color:var(--accent)">ngầm cam kết</strong> câu chuyện cho river.</p>
+    <div class="tip">Trước khi bet turn: "Nếu tôi bet đây, tôi có sẵn sàng barrel river không?"</div>
+    <div class="warning">Bet turn chỉ để "lấy thông tin" = leak lớn. Phải có kế hoạch river rõ.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📊 3 Loại Turn Card</div>
+    <table>
+      <tr><th>Loại</th><th>Ví dụ</th><th>Action</th></tr>
+      <tr>
+        <td><span style="color:var(--green)">Blank</span></td>
+        <td>K72r → 3</td>
+        <td>Bet nhỏ 25–33%, range rộng</td>
+      </tr>
+      <tr>
+        <td><span style="color:var(--accent)">Scare (hit bạn)</span></td>
+        <td>Turn A/flush</td>
+        <td>Bet lớn 60–75% với nuts</td>
+      </tr>
+      <tr>
+        <td><span style="color:var(--red)">Scare (hit OP)</span></td>
+        <td>Flush khi bạn cbet dry</td>
+        <td>Slow down, check more</td>
+      </tr>
+    </table>
+    <div class="tip">Turn card thay đổi equity → range advantage thay đổi → sizing phải theo.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">⚖️ Bet vs. Check Decision</div>
+    <h3>Bet để deny equity khi:</h3>
+    <ul style="padding-left:18px; font-size:13px; margin-bottom:10px;">
+      <li>Đối thủ có nhiều draw (flush, straight)</li>
+      <li>Board wet, nhiều turn card "kill" nut của bạn</li>
+      <li>Top pair + kicker tốt</li>
+    </ul>
+    <h3>Check để pot control khi:</h3>
+    <ul style="padding-left:18px; font-size:13px;">
+      <li>Medium hand, ít bị outdrawn</li>
+      <li>SPR thấp — river sẽ all-in dù sao</li>
+      <li>Board dry, đối thủ ít draw</li>
+    </ul>
+    <div class="tip">Muốn bet river mọi runout → bet turn. Chỉ bet river khi board safe → check turn.</div>
+  </div>
+
+</div>
+
+<!-- ADVANCED -->
+<div class="section" id="advanced">
+
+  <div class="card">
+    <div class="card-title"><span class="num">1</span> Turn Probe Bet</div>
+    <p class="muted">Dùng khi IP check back flop</p>
+    <p>Khi IP check back flop, range họ <strong style="color:var(--accent)">bị cap</strong> — ít nuts. OOP nên tấn công.</p>
+    <h3>Nên probe bet khi:</h3>
+    <ul style="padding-left:18px; font-size:13px; margin-bottom:10px;">
+      <li>Turn blank hoặc hit range OOP (A, K, Q)</li>
+      <li>Có showdown value hoặc semi-bluff</li>
+    </ul>
+    <div class="tip">Sizing: 40–50% pot. OOP cũng có quyền tấn công khi IP show weakness.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="num">2</span> Delayed C-Bet</div>
+    <p class="muted">Check flop → bet turn</p>
+    <p>Range bạn <strong style="color:var(--accent)">uncapped</strong> hơn, đối thủ khó đọc. Turn card giúp kể chuyện tốt hơn.</p>
+    <div class="tip">Dùng khi flop quá wet để cbet, nhưng turn blank về lại cho range bạn.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="num">3</span> MTT Stack Depth</div>
+    <div class="stack-row">
+      <div class="stack-label" style="color:var(--green)">Deep &gt;50BB</div>
+      <div class="stack-desc">Gần giống cash game, play subtly được</div>
+    </div>
+    <div class="stack-row">
+      <div class="stack-label" style="color:var(--accent)">Mid 25–50BB</div>
+      <div class="stack-desc">Turn bet thường set up river shove — phải tính trước</div>
+    </div>
+    <div class="stack-row">
+      <div class="stack-label" style="color:var(--red)">Short &lt;25BB</div>
+      <div class="stack-desc">Turn thường là all-in or fold decision</div>
+    </div>
+    <div class="tip">Bubble / ITM: đối thủ tight hơn → tăng bluff frequency ở turn.</div>
+  </div>
+
+</div>
+
+<!-- SIZING READ -->
+<div class="section" id="sizing">
+
+  <div class="card">
+    <div class="card-title">💰 Đọc Sizing Đối Thủ Ở Turn</div>
+    <table>
+      <tr><th>Sizing</th><th>Thường có nghĩa</th></tr>
+      <tr>
+        <td><span class="badge small">&lt;25%</span></td>
+        <td>Pot control, medium hand, hoặc value thin</td>
+      </tr>
+      <tr>
+        <td><span class="badge medium">50–70%</span></td>
+        <td>Standard — range rộng, khó đọc</td>
+      </tr>
+      <tr>
+        <td><span class="badge overbet">&gt;Pot</span></td>
+        <td>Polarized: nuts hoặc bluff. Ít khi middle hand</td>
+      </tr>
+      <tr>
+        <td><span class="badge" style="background:#2a2a1a;color:var(--yellow)">Min bet</span></td>
+        <td>🚩 Red flag: thường trap hoặc không biết sizing</td>
+      </tr>
+    </table>
+    <div class="warning">Khi đối thủ overbet turn: đừng panic fold — đọc range tổng thể từ preflop.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📐 Sizing Của Bạn Ở Turn</div>
+    <table>
+      <tr><th>Situation</th><th>Sizing</th></tr>
+      <tr>
+        <td>Blank turn, board dry</td>
+        <td><span class="badge small">25–33%</span> range rộng</td>
+      </tr>
+      <tr>
+        <td>Draw board, deny equity</td>
+        <td><span class="badge medium">50–65%</span></td>
+      </tr>
+      <tr>
+        <td>Scare card hit range bạn</td>
+        <td><span class="badge large">65–75%</span></td>
+      </tr>
+      <tr>
+        <td>Paired board, nuts</td>
+        <td><span class="badge overbet">75%+</span></td>
+      </tr>
+      <tr>
+        <td>Probe bet (IP checked back)</td>
+        <td><span class="badge small">40–50%</span></td>
+      </tr>
+    </table>
+  </div>
+
+</div>
+
+<!-- CHECKLIST -->
+<div class="section" id="checklist">
+
+  <div class="card">
+    <div class="card-title">✅ 5 Câu Hỏi Trước Khi Act Ở Turn</div>
+    <ul class="checklist">
+      <li>
+        <span class="q-num">1</span>
+        <span>Turn card thay đổi <strong>range advantage</strong> như thế nào?</span>
+      </li>
+      <li>
+        <span class="q-num">2</span>
+        <span><strong>SPR</strong> còn bao nhiêu sau khi bet?</span>
+      </li>
+      <li>
+        <span class="q-num">3</span>
+        <span>Tôi có <strong>kế hoạch river</strong> chưa?</span>
+      </li>
+      <li>
+        <span class="q-num">4</span>
+        <span>Đối thủ đang <strong>represent gì</strong> từ preflop đến giờ?</span>
+      </li>
+      <li>
+        <span class="q-num">5</span>
+        <span><strong>Stack depth</strong> cho phép play phức tạp không?</span>
+      </li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔑 Key Principles</div>
+    <ul class="checklist">
+      <li>
+        <span class="q-num" style="background:var(--accent);color:#111">A</span>
+        <span>Turn = <strong style="color:var(--accent)">Commitment Street</strong>. Flop setup, turn commit, river collect.</span>
+      </li>
+      <li>
+        <span class="q-num" style="background:var(--accent);color:#111">B</span>
+        <span>Đừng bet turn chỉ để "lấy thông tin" — đó là <strong style="color:var(--red)">leak lớn</strong>.</span>
+      </li>
+      <li>
+        <span class="q-num" style="background:var(--accent);color:#111">C</span>
+        <span>Sizing phải <strong style="color:var(--accent)">phụ thuộc texture</strong>, không dùng 1 sizing cho mọi board.</span>
+      </li>
+      <li>
+        <span class="q-num" style="background:var(--accent);color:#111">D</span>
+        <span>Bubble/ITM → fold equity cao hơn → <strong style="color:var(--green)">tăng bluff frequency</strong>.</span>
+      </li>
+      <li>
+        <span class="q-num" style="background:var(--accent);color:#111">E</span>
+        <span>IP check back flop → range bị cap → <strong style="color:var(--blue)">OOP probe bet</strong> là hợp lý.</span>
+      </li>
+    </ul>
+  </div>
+
+</div>
+
+<div class="footer">
+  ♠ MTT GTO Turn Play Guide ♠<br>
+  Quick reference for live play
+</div>
+
+<script>
+function showTab(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.target.classList.add('active');
+}
+</script>
+</body>
+</html>
